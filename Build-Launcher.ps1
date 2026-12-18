@@ -1,10 +1,10 @@
 # Windows x64, .NET SDK 10 and the built-in .NET Framework 4.x compiler.
-param([string]$OutDir=(Join-Path $PSScriptRoot 'dist'), [switch]$Tests, [string]$LazerDir=(Join-Path $env:LOCALAPPDATA 'osulazer\current'))
+param([string]$OutDir=(Join-Path $PSScriptRoot 'dist'), [switch]$Tests, [string]$PreviousAddon, [string]$LazerDir=(Join-Path $env:LOCALAPPDATA 'osulazer\current'))
 $ErrorActionPreference='Stop'
 $project=Join-Path $PSScriptRoot 'Addon\Pulse.csproj'
 $addon=Join-Path $PSScriptRoot 'Addon\bin\Release\net10.0\osu.Game.Rulesets.Pulse.dll'
 & dotnet build $project -c Release "-p:LazerDir=$LazerDir" --configfile "$PSScriptRoot\NuGet.Config" --nologo -v:q
-if($LASTEXITCODE -or !(Test-Path -LiteralPath $addon)){throw 'Build of the settings add-on failed.'}
+if($LASTEXITCODE -or !(Test-Path -LiteralPath $addon)){throw 'Build of the Pulse add-on failed.'}
 $fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $csc=Join-Path $fx 'csc.exe'
 if (!(Test-Path -LiteralPath $csc)) {throw 'The Windows .NET Framework 4.x x64 compiler is required.'}
@@ -57,6 +57,7 @@ Get-FileHash -LiteralPath "$out\Pulse.exe" -Algorithm SHA256
 if($Tests){
     & $csc @argsList '/target:exe' '/main:Pulse.Checks' "/out:$out\Pulse.Tests.exe" @source "$PSScriptRoot\Tests\Checks.cs"
     if($LASTEXITCODE) {throw 'Test build failed.'}
-    & "$out\Pulse.Tests.exe"
+    if($PreviousAddon){ & "$out\Pulse.Tests.exe" (Resolve-Path -LiteralPath $PreviousAddon).Path }
+    else { & "$out\Pulse.Tests.exe" }
     if($LASTEXITCODE) {throw 'Checks failed.'}
 }

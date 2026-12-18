@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>osu.Game.Rulesets.Pulse</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NuGetAudit>false</NuGetAudit>
@@ -13,7 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\Rates.cs" Link="Rates.cs" />
-    <Compile Include="..\Shared\Language.cs" Link="Language.cs" />
     <Reference Include="osu.Game" HintPath="$(LazerDir)\osu.Game.dll" Private="false" />
     <Reference Include="osu.Framework" HintPath="$(LazerDir)\osu.Framework.dll" Private="false" />
     <Reference Include="osuTK" HintPath="$(LazerDir)\osuTK.dll" Private="false" />

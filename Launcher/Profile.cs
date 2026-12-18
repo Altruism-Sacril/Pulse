@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Security.Cryptography;
 
 namespace Pulse
 {
@@ -45,6 +46,20 @@ namespace Pulse
             }
         }
 
+        // Only the exact v1.0.0 release is eligible for an in-place upgrade.
+        // Never load a plugin or trust version metadata from a file in rulesets.
+        private const string previousHash = "65F58702DC18A346702356A1514778FDAD7FE580070A5D2C0DE5CCF71FB725C9";
+        private static bool previousVersion(string path)
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length!=14848 || (info.Attributes & FileAttributes.ReparsePoint)!=0) return false;
+            using (var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
+            using (var hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-","")==previousHash;
+        }
+
+        internal bool NeedsUpdate { get; private set; }
+
         private static void rejectRedirect(string path)
         {
             try
@@ -61,7 +76,8 @@ namespace Pulse
             rejectRedirect(Folder);
             rejectRedirect(library);
             rejectRedirect(prefs);
-            if (File.Exists(library) && !IsOurLibrary(library))
+            NeedsUpdate=previousVersion(library);
+            if (File.Exists(library) && !NeedsUpdate && !IsOurLibrary(library))
                 throw new InvalidOperationException(Words.VersionConflict);
             Rates rates = Rates.Read(Folder);
             if (File.Exists(prefs) && rates==null)
@@ -97,10 +113,10 @@ namespace Pulse
         internal bool CanRemove()
         {
             rejectRedirect(Folder);
-            return IsOurLibrary(library) || (!File.Exists(library) && Rates.Read(Folder)!=null);
+            return IsOurLibrary(library) || previousVersion(library) || (!File.Exists(library) && Rates.Read(Folder)!=null);
         }
 
-        internal void Save(Rates wanted)
+        internal void Save(Rates wanted, bool allowUpgrade=false)
         {
             if (wanted==null) throw new ArgumentNullException("wanted");
             var current=Inspect();
@@ -108,23 +124,36 @@ namespace Pulse
                 throw new InvalidOperationException(Words.Disabled);
             if (File.Exists(Path.Combine(Folder,"osu.Game.Rulesets.CustomFps.dll")))
                 throw new InvalidOperationException(Words.Conflict);
-            if (current!=null && current.ToString()==wanted.ToString()) return;
+            bool upgrading=NeedsUpdate;
+            if (upgrading && !allowUpgrade) throw new InvalidOperationException(Words.UpgradeHint);
+            bool sameRates=current!=null && current.ToString()==wanted.ToString();
+            if (sameRates && !upgrading) return;
             Directory.CreateDirectory(Folder);
             rejectRedirect(Folder);
             bool existed=File.Exists(prefs);
             Rates old=Rates.Read(Folder);
             if (existed && old==null) throw new InvalidOperationException(Words.CheckPrefs);
-            write(prefs,Encoding.ASCII.GetBytes(wanted.ToString()),existed);
+            byte[] previous=upgrading ? File.ReadAllBytes(library) : null;
+            if (!sameRates) write(prefs,Encoding.ASCII.GetBytes(wanted.ToString()),existed);
             try
             {
-                if (current==null) write(library,bundled,false);
+                if (upgrading)
+                {
+                    if (!previousVersion(library)) throw new InvalidOperationException(Words.VersionConflict);
+                    write(library,bundled,true);
+                }
+                else if (current==null) write(library,bundled,false);
                 var actual=Inspect();
-                if (actual==null || actual.ToString()!=wanted.ToString()) throw new IOException(Words.CheckDir);
+                if (NeedsUpdate || actual==null || actual.ToString()!=wanted.ToString()) throw new IOException(Words.CheckDir);
             }
             catch
             {
-                if (old==null && !File.Exists(library)) File.Delete(prefs);
-                else if (old!=null) write(prefs,Encoding.ASCII.GetBytes(old.ToString()),true);
+                if (upgrading && IsOurLibrary(library)) write(library,previous,true);
+                if (!sameRates)
+                {
+                    if (old==null && !File.Exists(library)) File.Delete(prefs);
+                    else if (old!=null) write(prefs,Encoding.ASCII.GetBytes(old.ToString()),true);
+                }
                 throw;
             }
         }
@@ -136,7 +165,7 @@ namespace Pulse
             rejectRedirect(prefs);
             if (File.Exists(library))
             {
-                if (!IsOurLibrary(library)) throw new InvalidOperationException(Words.ForeignVersion);
+                if (!IsOurLibrary(library) && !previousVersion(library)) throw new InvalidOperationException(Words.ForeignVersion);
                 File.Delete(library);
             }
             if (Rates.Read(Folder)!=null) File.Delete(prefs);

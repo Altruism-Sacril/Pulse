@@ -12,6 +12,10 @@ using osu.Game.Rulesets;
 using osu.Game.Rulesets.Configuration;
 using System.Collections.Generic;
 using System.Linq;
+using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.UserInterface;
+using osu.Game.Overlays.Toolbar;
 
 // Exercise the real user ruleset loader with an isolated storage root.
 internal sealed class Addons(string path) : RulesetStore(new NativeStorage(path))
@@ -36,6 +40,19 @@ internal sealed partial class Probe : osu.Framework.Game, IRulesetConfigCache
     private bool measuring;
     private int phase;
     private double initialAudio, initialDraw, initialUpdate, initialInput;
+    private ToolbarRulesetTabButton pulse;
+    private TabControl<RulesetInfo>.TabFillFlowContainer row;
+    private ReferenceTab left, right;
+    private sealed partial class ReferenceTab : TabItem<RulesetInfo>
+    {
+        public ReferenceTab() : base(new RulesetInfo())
+        {
+            Width = 48;
+            RelativeSizeAxes = Axes.Y;
+        }
+        protected override void OnActivated() { }
+        protected override void OnDeactivated() { }
+    }
 
     public Probe(int fps, int audio) { this.fps = fps; this.audio = audio; }
     public IRulesetConfigManager GetConfigFor(Ruleset ruleset) => null;
@@ -45,6 +62,7 @@ internal sealed partial class Probe : osu.Framework.Game, IRulesetConfigCache
         var d = new DependencyContainer(base.CreateChildDependencies(parent));
         d.CacheAs<IRulesetConfigCache>(this);
         d.Cache(new OsuColour());
+        d.Cache(new osu.Game.Configuration.SessionStatics());
         d.Cache(new OverlayColourProvider(230));
         return d;
     }
@@ -70,7 +88,17 @@ internal sealed partial class Probe : osu.Framework.Game, IRulesetConfigCache
         initialDraw = Host.MaximumDrawHz;
         initialAudio = Host.AudioThread.ActiveHz;
         initialInput = Host.InputThread.ActiveHz;
-        Add(rule.CreateSettings());
+        if (rule.CreateSettings() != null) throw new Exception("Unexpected settings section");
+        row = new TabControl<RulesetInfo>.TabFillFlowContainer
+        {
+            Direction = FillDirection.Horizontal,
+            Height = 48,
+            AutoSizeAxes = Axes.X
+        };
+        row.Add(left = new ReferenceTab());
+        row.Add(pulse = new ToolbarRulesetTabButton(rule.RulesetInfo));
+        row.Add(right = new ReferenceTab());
+        Add(row);
         timer.Start();
     }
 
@@ -111,6 +139,11 @@ internal sealed partial class Probe : osu.Framework.Game, IRulesetConfigCache
 
     private void checkProfile()
     {
+        Console.WriteLine("Settings section absent, toolbar width = {0}, Pulse width = {1}, neighbour at x = {2}", row.DrawWidth, pulse.DrawWidth, right.DrawPosition.X);
+        if (!pulse.IsLoaded || pulse.DrawWidth != 0 || pulse.Enabled.Value || pulse.Child.IsPresent)
+            throw new Exception("Unexpected Pulse toolbar content or interactive area.");
+        if (Math.Abs(row.DrawWidth-96)>0.01 || Math.Abs(right.DrawPosition.X-48)>0.01 || left.DrawWidth!=48)
+            throw new Exception("Unexpected gap or change to a neighbouring toolbar item.");
         double expected = fps == 0 ? double.MaxValue : fps;
         if (Host.MaximumUpdateHz != expected || Host.MaximumDrawHz != expected || Host.InputThread.ActiveHz != expected
             || Host.AudioThread.ActiveHz != audio || Host.UpdateThread.ActiveHz != expected || Host.DrawThread.ActiveHz != expected)

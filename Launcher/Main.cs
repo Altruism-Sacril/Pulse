@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Pulse Launcher")]
 [assembly: AssemblyDescription("Independent Windows launcher for osu!lazer")]
 [assembly: AssemblyProduct("Pulse Launcher")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Pulse
 {
@@ -74,7 +74,7 @@ namespace Pulse
                 using (var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Pulse.Notices.md"))
                 using (var reader=new StreamReader(stream)) notices=reader.ReadToEnd();
                 var about=new Window {
-                    Owner=View,Title="Pulse Launcher 1.0.0",Width=Math.Min(View.Width,540),
+                    Owner=View,Title="Pulse Launcher 1.1.0",Width=Math.Min(View.Width,540),
                     Height=Math.Min(View.Height,475),WindowStartupLocation=WindowStartupLocation.CenterOwner,
                     Background=View.Background,Foreground=View.Foreground,ShowInTaskbar=false
                 };
@@ -205,12 +205,14 @@ namespace Pulse
             button("Normal").IsEnabled=!busy && !missing && (problem.Length==0 || canRemove || profile==null);
             button("Reset").Content=canRemove?Words.Remove:Words.Reset;
             button("Reset").Visibility=!canRemove && valid && selection.Fps==2000 && selection.Audio==1000?Visibility.Hidden:Visibility.Visible;
-            button("Play").Content=missing?Words.FindGame:installed==null?Words.Install:
+            bool upgrading=profile!=null && profile.NeedsUpdate;
+            button("Play").Content=missing?Words.FindGame:upgrading?Words.Upgrade:installed==null?Words.Install:
                 valid && installed.ToString()==selection.ToString()?Words.Play:Words.SaveAndPlay;
             button("Browse").Visibility=missing?Visibility.Hidden:Visibility.Visible;
             if (missing) hint(Words.WhereGame,Words.Locate,true);
             else if (problem.Length!=0) hint(Words.CheckInstall,problem,true);
             else if (needsSetup.Length!=0) hint(Words.OpenOptions,needsSetup,true);
+            else if (upgrading) hint(Words.UpgradeTitle,Words.UpgradeHint);
             else if (installed==null) hint(Words.EachLaunch,
                 Words.BeforeInstall);
             else hint(Words.Enabled,
@@ -279,6 +281,8 @@ namespace Pulse
 
         private bool consent(bool install,bool play)
         {
+            if (install && profile.NeedsUpdate)
+                return dialog(Words.UpgradeQuestion,Words.UpgradeBody+Words.Warning+profile.Folder,Words.Upgrade);
             if (install)
                 return dialog(Words.Confirm,Words.AddFiles+profile.Folder+"\n\n"+Words.Warning+Words.BeforePlay,Words.Install);
             return dialog(Words.RemoveTitle,Words.AddonRemove+(play?Words.AndLaunch:Words.Question)+Words.KeepOthers,
@@ -302,12 +306,14 @@ namespace Pulse
                 }
                 bool remove=profile!=null && profile.CanRemove();
                 if (enable && (Selected()==null || profile==null)) return;
-                if ((enable && profile.Inspect()==null) || (!enable && remove))
+                bool install=enable && profile.Inspect()==null;
+                bool upgrade=enable && profile.NeedsUpdate;
+                if (install || upgrade || (!enable && remove))
                 {
                     if (!consent(enable,launch)) return;
                     if (Clients.AlreadyRunning(exe)) { hint(Words.AlreadyOpen,Words.Retry,true); return; }
                 }
-                if (enable) profile.Save(Selected());
+                if (enable) profile.Save(Selected(),upgrade);
                 else if (remove) profile.Remove();
                 if (!launch)
                 {

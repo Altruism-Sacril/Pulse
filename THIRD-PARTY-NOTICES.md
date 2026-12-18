@@ -1,6 +1,6 @@
 # Third-party notices
 
-Pulse Launcher is an independent project. The settings add-on uses the public ruleset and timing APIs from osu!lazer and osu!framework. Its ruleset scaffolding and approach to per-thread limits were informed by and adapted in part from [Custom FPS by The Fantastic Loki](https://github.com/TheFantasticLoki/lazer-custom-fps-ruleset/tree/4bca557a448d0172856f69090d776c7bd503a5ed). Pulse does not ship the game or the original Custom FPS DLL.
+Pulse Launcher is an independent project. The add-on uses the public ruleset, toolbar and timing APIs from osu!lazer and osu!framework. Its ruleset scaffolding and approach to per-thread limits were informed by and adapted in part from [Custom FPS by The Fantastic Loki](https://github.com/TheFantasticLoki/lazer-custom-fps-ruleset/tree/4bca557a448d0172856f69090d776c7bd503a5ed). Pulse does not ship the game or the original Custom FPS DLL.
 
 ## Custom FPS
 

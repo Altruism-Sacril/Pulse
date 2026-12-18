@@ -1,14 +1,12 @@
-// Settings-only ruleset. Based in part on the MIT-licensed Custom FPS ruleset
+// Frame limiter utility. Based in part on the MIT-licensed Custom FPS ruleset
 // by The Fantastic Loki. See THIRD-PARTY-NOTICES.md.
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using osu.Framework.Graphics;
-using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input;
 using osu.Framework.Input.Bindings;
 using osu.Game.Beatmaps;
-using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Difficulty.Preprocessing;
 using osu.Game.Rulesets.Difficulty.Skills;
@@ -23,10 +21,12 @@ namespace osu.Game.Rulesets.Pulse;
 public sealed class PulseRuleset : Ruleset
 {
     public override string Description => "Pulse Launcher";
-    public override string ShortName => "pulsefps";
+    internal const string Id = "pulsefps";
+    public override string ShortName => Id;
     public override string RulesetAPIVersionSupported => CURRENT_RULESET_API_VERSION;
-    public override Drawable CreateIcon() => new SpriteIcon { Icon = FontAwesome.Solid.Heartbeat };
-    public override RulesetSettingsSubsection CreateSettings() => new PulseSection(this);
+    // Pulse is configured in the launcher. Keep the default null CreateSettings()
+    // so lazer does not construct an empty ruleset settings section.
+    public override Drawable CreateIcon() => new PulseToolbarIcon();
     public override IEnumerable<Mod> GetModsFor(ModType type) => Array.Empty<Mod>();
     public override IEnumerable<KeyBinding> GetDefaultKeyBindings(int variant = 0) => Array.Empty<KeyBinding>();
     public override IBeatmapConverter CreateBeatmapConverter(IBeatmap beatmap) => new EmptyConverter(beatmap);

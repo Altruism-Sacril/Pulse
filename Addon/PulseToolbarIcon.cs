@@ -1,63 +1,84 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
 using global::Pulse;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Configuration;
-using osu.Framework.Localisation;
+using osu.Framework.Graphics;
+using osu.Framework.Graphics.Sprites;
+using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Framework.Threading;
-using osu.Game.Overlays.Settings;
+using osu.Game.Overlays.Toolbar;
 
 namespace osu.Game.Rulesets.Pulse;
 
-// The client creates settings on demand. No startup hook, binary edits or access to account APIs.
-internal sealed partial class PulseSection : RulesetSettingsSubsection
+// The public ruleset API creates a toolbar button even for non-playable tools.
+// Adapt only the tab that owns this icon. Keep its entry in the tab map because
+// the game still calls SelectItem by index on Ctrl+number.
+internal sealed partial class PulseToolbarIcon : SpriteIcon
 {
     [Resolved]
     private GameHost Host { get; set; }
-    private readonly SettingsNote status = new();
     private Bindable<FrameSync> sync;
     private Bindable<ExecutionMode> mode;
     private Rates rates;
-    private readonly string lang = Language.Read(Language.Home);
     private double oldInput, oldAudio, oldUpdate, oldDraw;
     private bool engaged;
+    private bool attached;
 
-    internal PulseSection(Ruleset ruleset) : base(ruleset) { Add(status); }
-    public override IEnumerable<LocalisableString> FilterTerms => new LocalisableString[] { "Pulse", "FPS", "Audio" };
+    internal PulseToolbarIcon() { Icon = FontAwesome.Solid.Heartbeat; }
 
     protected override void LoadComplete()
     {
         base.LoadComplete();
-        string folder = Path.GetDirectoryName(typeof(PulseSection).Assembly.Location);
+
+        // Other consumers of CreateIcon (e.g. inspection and compatibility
+        // checks) should get the normal icon and have no side effects.
+        Drawable node = Parent;
+        while (node != null && node is not ToolbarRulesetTabButton)
+            node = node.Parent;
+        if (node is not ToolbarRulesetTabButton tab || tab.Value.ShortName != PulseRuleset.Id)
+            return;
+
+        // Hide the content as well as removing the width. TabControl may call
+        // Show() on a row-zero tab during layout, so tab.Hide() alone is insufficient.
+        tab.Enabled.Value = false;
+        tab.Child.Alpha = 0;
+        tab.AutoSizeAxes &= ~Axes.X;
+        tab.Width = 0;
+        tab.Masking = true;
+
+        string folder = Path.GetDirectoryName(typeof(PulseToolbarIcon).Assembly.Location);
         rates = Rates.Read(folder);
         if (rates == null)
         {
-            report(Language.Pick(lang,"Pulse выключен. Выбери настройки в Pulse Launcher и перезапусти игру.", "Pulse is off. Choose your rates in Pulse Launcher and restart the game.", "Pulse 已关闭。请在 Pulse Launcher 中选择频率后重启游戏。"), true);
+            Logger.Log("Pulse Launcher 1.1.0: missing or invalid rate profile. The game's limits are unchanged.");
             return;
         }
 
         var framework = Host.Dependencies.Get<FrameworkConfigManager>();
         sync = framework.GetBindable<FrameSync>(FrameworkSetting.FrameSync);
         mode = framework.GetBindable<ExecutionMode>(FrameworkSetting.ExecutionMode);
-        sync.BindValueChanged(_ => refresh());
-        mode.BindValueChanged(_ => refresh());
+        attached = true;
+        sync.ValueChanged += syncChanged;
+        mode.ValueChanged += modeChanged;
         if (Host.Window != null)
-            Host.Window.CurrentDisplayMode.BindValueChanged(displayChanged);
+            Host.Window.CurrentDisplayMode.ValueChanged += displayChanged;
         refresh();
     }
 
     private void displayChanged(ValueChangedEvent<DisplayMode> change) => refresh();
-    private void refresh() => Scheduler.AddOnce(apply);
-
-    private void report(string text, bool warning) =>
-        status.Current.Value = new SettingsNote.Data(text, warning ? SettingsNote.Type.Warning : SettingsNote.Type.Informational);
+    private void syncChanged(ValueChangedEvent<FrameSync> change) => refresh();
+    private void modeChanged(ValueChangedEvent<ExecutionMode> change) => refresh();
+    private void refresh()
+    {
+        // This is a layout-independent preference. An invisible drawable does not tick.
+        if (attached && !IsDisposed) Host.UpdateThread.Scheduler.AddOnce(apply);
+    }
 
     private void apply()
     {
-        if (IsDisposed || rates == null) return;
+        if (!attached || IsDisposed || rates == null) return;
         if (sync.Value != FrameSync.Unlimited || mode.Value != ExecutionMode.MultiThreaded)
         {
             if (engaged)
@@ -70,7 +91,7 @@ internal sealed partial class PulseSection : RulesetSettingsSubsection
                 if (Host.InputThread.ActiveHz == RateControl.Target(rates)) Host.InputThread.ActiveHz = oldInput;
                 engaged = false;
             }
-            report(Language.Pick(lang,"Pulse на паузе. Выбери Unlimited в ограничителе кадров и многопоточный режим.", "Pulse is paused. Select Unlimited and Multi-threaded in the graphics settings.", "Pulse 已暂停。请在图形设置中选择无限制（Unlimited）和多线程模式。"), true);
+            Logger.Log("Pulse Launcher 1.1.0 paused. Select Unlimited and Multi-threaded to apply the selected rates.");
             return;
         }
         if (!engaged)
@@ -82,14 +103,20 @@ internal sealed partial class PulseSection : RulesetSettingsSubsection
         }
         RateControl.Apply(Host, rates);
         engaged = true;
-        string fps = rates.Fps == 0 ? Language.Pick(lang,"без лимита", "uncapped", "不限制") : rates.Fps + " FPS";
-        report(string.Format(Language.Pick(lang,"Pulse включён. Цель для игры и ввода — {0}. Звук — {1} Гц. Играй в своём обычном режиме.", "Pulse is on. Game and input target — {0}. Audio — {1} Hz. Play your usual mode.", "Pulse 已启用。游戏和输入的目标频率为 {0}，音频处理频率为 {1} Hz。请使用平时的游戏模式。"),fps,rates.Audio), false);
+        string fps = rates.Fps == 0 ? "unlimited" : rates.Fps.ToString();
+        Logger.Log($"Pulse Launcher 1.1.0 active. Update/Input/Draw = {fps}, Audio = {rates.Audio} Hz.");
     }
 
     protected override void Dispose(bool isDisposing)
     {
-        if (isDisposing && Host?.Window != null)
-            Host.Window.CurrentDisplayMode.ValueChanged -= displayChanged;
+        if (isDisposing && attached)
+        {
+            attached = false;
+            sync.ValueChanged -= syncChanged;
+            mode.ValueChanged -= modeChanged;
+            if (Host?.Window != null)
+                Host.Window.CurrentDisplayMode.ValueChanged -= displayChanged;
+        }
         base.Dispose(isDisposing);
     }
 }

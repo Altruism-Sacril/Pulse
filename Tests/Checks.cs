@@ -110,15 +110,19 @@ namespace Pulse
             Render(m,"start");
             Check(m.Ui<RadioButton>("LangRu").IsChecked==true,"read Russian preference");
             Check(m.Ui<Button>("Play").Content.ToString()=="Подключить и играть","Russian primary");
+            Check(m.Ui<TextBlock>("HintText").Text=="Pulse включится вместе с игрой. Риск бана не гарантируем.","Russian pre-install notice");
+            Check(Words.Warning.Contains("блокировка аккаунта"),"Russian confirmation explains risk");
             m.Ui<RadioButton>("LangEn").IsChecked=true;
             Check(Language.Read(root)=="en","save English preference");
             Check(m.Ui<Button>("Play").Content.ToString()=="Install and play","English primary");
+            Check(m.Ui<TextBlock>("HintText").Text.Contains("account ban") && Words.Warning.Contains("own risk"),"English risk notice");
             Check(m.Ui<Button>("Normal").Content.ToString()=="Play without Pulse","English secondary");
             Check(m.Ui<TextBlock>("Interval").Text.Contains("0.5"),"English decimal point");
             Render(m,"en");
             m.Ui<RadioButton>("LangZh").IsChecked=true;
             Check(Language.Read(root)=="zh","save Chinese preference");
             Check(m.Ui<Button>("Play").Content.ToString()=="安装并启动","Chinese primary");
+            Check(m.Ui<TextBlock>("HintText").Text.Contains("封号风险") && Words.Warning.Contains("自行承担风险"),"Chinese risk notice");
             Check(m.Ui<RadioButton>("Free").Content.ToString()=="不限制","Chinese unlimited choice");
             Check(m.Ui<TextBlock>("HintTitle").Text.Contains("启动"),"Chinese help");
             Render(m,"zh");
@@ -176,8 +180,45 @@ namespace Pulse
             }
         }
 
+        // An optional release fixture exercises upgrade paths without loading the input DLL.
+        private static void Upgrade(string root,string fixture)
+        {
+            var profile=new Profile(root);
+            string prefs=Path.Combine(profile.Folder,Rates.Profile);
+            string library=Path.Combine(profile.Folder,Rates.Library);
+            Directory.CreateDirectory(profile.Folder);
+            File.Copy(fixture,library,false);
+            var choice=new Rates(8000,4000);
+            File.WriteAllText(prefs,choice.ToString(),System.Text.Encoding.ASCII);
+            DateTime stamp=File.GetLastWriteTimeUtc(prefs);
+            Check(profile.Inspect().ToString()==choice.ToString() && profile.NeedsUpdate,"recognise release 1.0.0");
+            var window=new MainWindow("",root);
+            Check(window.Selected().ToString()==choice.ToString(),"read previous choices");
+            Check(window.Ui<Button>("Play").Content.ToString()==Words.Upgrade,"update prompt");
+            Render(window,"upgrade");
+            Reject(delegate {profile.Save(choice);},"upgrade requires explicit consent");
+            Check(profile.Inspect().ToString()==choice.ToString() && profile.NeedsUpdate,"cancel keeps old files");
+            using(var locked=new FileStream(library,FileMode.Open,FileAccess.Read,FileShare.Read))
+                Reject(delegate {profile.Save(new Rates(2500,1000),true);},"upgrade while locked");
+            Check(profile.Inspect().ToString()==choice.ToString() && profile.NeedsUpdate,"failed update restores rates");
+            // Attempt a second update with a different library of exactly the same size.
+            byte[] altered=File.ReadAllBytes(library);
+            altered[0]^=1;
+            File.WriteAllBytes(library,altered);
+            Reject(delegate {profile.Save(choice,true);},"different hash refused");
+            Reject(delegate {profile.Remove();},"unknown file cannot be deleted");
+            File.Copy(fixture,library,true);
+            stamp=File.GetLastWriteTimeUtc(prefs);
+            profile.Save(choice,true);
+            Check(Profile.IsOurLibrary(library) && !profile.NeedsUpdate,"upgrade to embedded version");
+            Check(profile.Inspect().ToString()==choice.ToString(),"preserve saved rates");
+            Check(stamp==File.GetLastWriteTimeUtc(prefs),"no rewrite of unchanged profile");
+            profile.Remove();
+            Check(!File.Exists(library) && !File.Exists(prefs),"remove upgraded release");
+        }
+
         [STAThread]
-        public static int Main()
+        public static int Main(string[] args)
         {
             var app=new Application();
             string root=Path.Combine(Clients.Here,"test-"+Guid.NewGuid().ToString("N"));
@@ -201,6 +242,7 @@ namespace Pulse
                     Check(resource!=null && resource.Length>1000,"notices embedded");
                 Storage(root);
                 Ui(root);
+                if (args.Length==1) Upgrade(root,args[0]);
                 Console.WriteLine("Passed "+tests+" checks.");
                 return 0;
             }
