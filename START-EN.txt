@@ -1,0 +1,24 @@
+Pulse Launcher 1.0.0 for Windows 10/11 x64
+
+The standalone launcher requires an installed official osu!lazer client. You do not need an SDK to run Pulse.exe. The launcher is unsigned. Compare the SHA-256 hash with the one in the release before you run it.
+
+Quick start
+
+1. Close the game and open Pulse.exe. Select English at the top. Pulse remembers the language you choose.
+2. Start with 2000 FPS and 1000 Hz for audio.
+3. Click “Install and play”. Read the prompt and choose whether to install the add-on.
+4. Every time you launch the game, open settings with Ctrl + O and search for Pulse.
+5. When you see “Pulse is on”, close settings. Play in your usual game mode. You do not need to select Pulse as your game mode.
+
+If Pulse is paused, select Unlimited for the frame limiter and Multi-threaded for the threading mode in your game settings. Driver-level frame limits, VSync and hardware can also affect your FPS.
+
+At 2000 FPS the target frame interval is 0.5 ms. Audio Hz controls how often the game processes sound commands. At 1000 Hz, the target interval is 1 ms. Neither number measures total latency. If you hear crackling or the game stutters, return audio to 1000 Hz and reduce FPS.
+
+Pulse is an independent third-party add-on. Approval for use on Bancho is unconfirmed. We have not tested sign-in or score submission. If you are uncomfortable with this uncertainty, choose “Play without Pulse”.
+
+How to remove it
+
+Close the game, open Pulse.exe and click “Remove add-on”. To remove it manually, close the game and delete only osu.Game.Rulesets.Pulse.dll and PulseLauncher.rates from the rulesets folder in your lazer data directory. Any game preferences you changed manually can be reverted in the game.
+
+Source code and checksums
+https://github.com/Milan-SV0/Pulse-Launcher

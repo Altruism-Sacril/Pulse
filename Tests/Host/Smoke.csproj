@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <NuGetAudit>false</NuGetAudit>
+    <LazerDir Condition="'$(LazerDir)' == ''">$(LocalAppData)\osulazer\current</LazerDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Addon\Pulse.csproj" ReferenceOutputAssembly="false" />
+    <Reference Include="osu.Game" HintPath="$(LazerDir)\osu.Game.dll" />
+    <Reference Include="osu.Framework" HintPath="$(LazerDir)\osu.Framework.dll" />
+    <Reference Include="osuTK" HintPath="$(LazerDir)\osuTK.dll" />
+    <Reference Include="Realm" HintPath="$(LazerDir)\Realm.dll" />
+    <None Include="$(LazerDir)\bass*.dll;$(LazerDir)\SDL3.dll;$(LazerDir)\realm-wrappers.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CopyPulseForTesting" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\Addon\bin\$(Configuration)\net10.0\osu.Game.Rulesets.Pulse.dll"
+          DestinationFolder="$(OutDir)sample\rulesets" />
+  </Target>
+</Project>
