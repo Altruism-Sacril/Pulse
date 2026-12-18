@@ -1,76 +1,70 @@
-# Pulse Launcher
+<p align="center">
+  <img src="docs/pulse-mark.png" width="92" height="92" alt="Pulse">
+</p>
+<h1 align="center">Pulse</h1>
+<p align="center">Choose a frame limit and audio processing rate for osu!lazer on Windows.</p>
+<p align="center">
+  <a href="https://github.com/Altruism-Sacril/Pulse/releases/latest/download/Pulse.exe"><strong>Download Pulse.exe</strong></a>
+  · <a href="https://github.com/Altruism-Sacril/Pulse/releases/download/v2.0.0/Pulse-v2.0.0-win-x64.zip">ZIP with guides</a>
+  · <a href="https://github.com/Altruism-Sacril/Pulse/releases/latest">Release notes</a>
+</p>
+<p align="center">
+  English · <a href="README.ru.md">Русский</a> · <a href="START-ZH.txt">简体中文</a>
+</p>
 
-**Версия 1.1.0 для osu!lazer на Windows 10 и 11 x64.** Выбери лимит кадров и частоту обработки звука на одном экране. Язык можно сменить вверху окна без сброса частот.
+> [!WARNING]
+> Pulse is an independent third-party add-on. Approval for use on Bancho is unconfirmed. We cannot rule out an account restriction or ban. Use Pulse at your own risk.
 
-**Русский** · [English guide](START-EN.txt) · [简体中文说明](START-ZH.txt)
+<p align="center">
+  <img src="docs/pulse.png" width="610" alt="Pulse on Windows with 2000 FPS and 1000 Hz selected">
+</p>
 
-[Скачать Pulse.exe](https://github.com/Milan-SV0/Pulse-Launcher/releases/latest/download/Pulse.exe) · [Релиз, ZIP и SHA-256](https://github.com/Milan-SV0/Pulse-Launcher/releases/latest) · [Краткая инструкция](START-RU.txt)
+## Start playing
 
-> **Перед установкой**  
-> Pulse — независимое стороннее дополнение. Мы не получили подтверждения, что его использование одобрено для Bancho. Блокировку аккаунта исключить нельзя. Лаунчер не подписан сертификатом издателя.
+1. Install [osu!lazer](https://osu.ppy.sh/home/download) on Windows 10 or 11 x64. Start the game once. In Graphics, set **Frame limiter** to **Unlimited** and **Threading mode** to **Multi-threaded**. Close the game.
+2. Open **Pulse.exe**. If the game isn't detected, select **Find osu!lazer** and choose its `osu!.exe`.
+3. Start with **2000 FPS** and **1000 Hz**. Choose **Install and play**. If you're updating from 1.0 or 1.1, review your saved rates and choose **Update and play**.
+4. Check the folder and read the warning before confirming. Pulse applies your rates when the game loads. You can play in your usual mode without opening the in-game settings.
 
-![Окно Pulse с выбранными 2000 FPS и 1000 Гц для звука](docs/pulse.png)
+To change rates later, close the game, open Pulse and choose **Save and play**. To turn Pulse off, close the game and select **Remove add-on**. Launching the game directly still loads installed add-ons.
+
+## Choose your rates
+
+| Control | What it does |
+| --- | --- |
+| **2000 / 4000 FPS** | Sets a target of 0.50 / 0.25 ms per frame. The same rate applies to game updates and input processing. |
+| **Custom** | Accepts a whole number from 1000 to 8000 FPS. |
+| **Uncapped** | Removes Pulse's rate limit on drawing, updates and input processing. CPU and GPU load can increase. |
+| **Audio processing** | Sets the target for processing sound commands to 1000, 2000 or 4000 Hz. At 1000 Hz the target is one update per millisecond. |
+
+The pink ring shows the **target time per frame**. Actual FPS depends on your hardware, renderer and driver settings. Measuring end-to-end input latency requires a separate test. Pulse leaves your mouse polling rate and Windows audio format unchanged. If you hear crackling or see stutters, return audio to 1000 Hz and lower the FPS limit.
+
+## Files and compatibility
+
+Pulse stores `osu.Game.Rulesets.Pulse.dll` and `Pulse.rates` in the `rulesets` folder of your lazer data directory. You can remove these two files manually while the game is closed. Language and game path preferences are stored in `%LOCALAPPDATA%\Pulse`. Pulse leaves the game executable, `framework.ini` and Windows system settings unchanged.
+
+Version 2.0 was tested with the libraries from osu!lazer `2026.1215.0-lazer` and osu!framework `2026.1117.0` on an isolated test host. Sign-in, score submission and live gameplay FPS were not tested. If an update breaks compatibility, remove the add-on. Avoid running multiple frame limiters at once.
 
 <details>
-<summary>English and 简体中文</summary>
+<summary><strong>Verify your download</strong></summary>
 
-![Pulse Launcher in English](docs/pulse-en.png)
+The Windows executable is unsigned. In PowerShell, open the download folder and run
 
-![中文版界面](docs/pulse-zh.png)
+```powershell
+Get-FileHash -LiteralPath .\Pulse.exe -Algorithm SHA256
+```
+
+Compare the result with the [published checksums](Pulse-SHA256SUMS.txt). If they differ, download a fresh copy from [Releases](https://github.com/Altruism-Sacril/Pulse/releases/latest).
 
 </details>
 
-## Как запустить
+This repository hosts the Windows release, guides and checksums for Pulse 2.0. The v2 application source is private. GitHub's automatic source archives for v2 contain the public documentation and assets. [Usage terms](NOTICE.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
-1. Установи [официальный osu!lazer](https://osu.ppy.sh/home/download), запусти его хотя бы один раз и закрой.
-2. Открой `Pulse.exe`. Если игра не найдена, нажми **Найти osu!lazer** и укажи её `osu!.exe`.
-3. Для первого запуска попробуй **2000 FPS** и **1000 Гц**. Нажми **Подключить и играть**. Если уже установлена версия 1.0.0 из нашего релиза, проверь сохранённые частоты и нажми **Обновить и играть**.
-4. Прочитай предупреждение, проверь папку и подтверди установку или обновление. Запусти привычный режим игры. Pulse применит частоты автоматически, когда загрузится верхняя панель lazer.
+## Donate
 
-В версии 1.1.0 кнопки Pulse в верхнем ряду игровых режимов и отдельного раздела Pulse в настройках больше нет. Чтобы изменить частоты, закрой игру и снова открой `Pulse.exe`.
-
-**Если FPS не изменился**, в настройках графики lazer выбери **Unlimited** для ограничителя кадров и **Multi-threaded** для режима потоков. Оба условия нужны для работы Pulse. Ограничения в драйвере, вертикальная синхронизация и производительность компьютера тоже влияют на FPS. В журнале игры можно найти сообщение `Pulse Launcher 1.1.0 active` или `Pulse Launcher 1.1.0 paused`.
-
-## Как выбрать частоты
-
-| Выбор | Что меняется |
-| --- | --- |
-| 2000 FPS | Целевой интервал 0,5 мс. С этого варианта стоит начать. |
-| 4000 FPS | Цель 0,25 мс. Если появились рывки или вырос нагрев, попробуй 2000. |
-| Свой FPS | Целое число от 1000 до 8000. Одинаковая цель для отрисовки, обновления игры и обработки ввода. |
-| Без лимита | Снимает программный лимит этих трёх потоков. Нагрузка может существенно вырасти. |
-| Звук | 1000, 2000 или 4000 Гц. Целевой интервал обработки звуковых команд равен 1, 0,5 или 0,25 мс соответственно. |
-
-Число рядом с FPS — расчётный интервал между кадрами. Реальную задержку от нажатия до изображения или звука нужно измерять отдельно. Частота опроса мыши и формат аудиоустройства Windows остаются прежними. Если слышен треск или появились пропуски звука, верни 1000 Гц.
-
-## Как отключить
-
-Закрой игру и нажми **Убрать дополнение** в Pulse. Кнопка **Играть без Pulse** также предложит снять установленное дополнение перед запуском. Пока дополнение установлено, его загрузит и прямой запуск игры.
-
-После подтверждения лаунчер добавляет в папку данных lazer два файла.
-
-- `rulesets/osu.Game.Rulesets.Pulse.dll` — дополнение, которое применяет частоты.
-- `rulesets/PulseLauncher.rates` — выбранные частоты.
-
-Эти файлы можно удалить вручную при закрытой игре. Pulse предлагает русский, английский и упрощённый китайский. При первом запуске язык определяется по Windows. Ручной выбор остаётся в `%LOCALAPPDATA%\PulseLauncher\language.txt`. Если путь к игре выбирался вручную, лаунчер помнит его в `%LOCALAPPDATA%\PulseLauncher\path.ini`. Сам lazer может сохранить запись о загруженном дополнении в своей базе. Pulse не редактирует базу, `framework.ini`, исполняемые файлы игры или настройки Windows.
-
-Для обновления лаунчер сверяет размер и SHA-256 установленной DLL с выпуском 1.0.0. Он заменяет только известную версию после подтверждения. Неизвестную DLL лаунчер оставляет на месте. Если игра отключила DLL после ошибки, Pulse останавливает установку. Одновременно запускать несколько ограничителей FPS не стоит. После обновления игры может потребоваться новая сборка дополнения.
-
-## Принцип работы и проверка
-
-Стандартный [загрузчик правил](https://github.com/ppy/osu/blob/2026.1215.0-lazer/osu.Game/Rulesets/RulesetStore.cs) находит Pulse в каталоге `rulesets`. При загрузке верхней панели [PulseToolbarIcon](Addon/PulseToolbarIcon.cs) сворачивает собственную кнопку до нулевой ширины и применяет выбранные значения через открытые параметры [GameHost](https://github.com/ppy/osu-framework/blob/2026.1117.0/osu.Framework/Platform/GameHost.cs#L271-L303). Дополнение не создаёт раздел настроек. Оно сохраняет своё имя в списке зарегистрированных дополнений и в логах. Pulse не реализует собственную авторизацию, отправку результатов или обход проверок сервера.
-
-Проверено на библиотеках osu!lazer `2026.1215.0-lazer` и osu!framework `2026.1117.0`. Тесты лаунчера проверяют три языка, выбор частот, установку, обновление, защиту других файлов и удаление. Отдельный стенд без вывода графики и звука загружает DLL из тестовой папки через `RulesetStore`. Он проверяет отсутствие раздела настроек и зазора между соседними кнопками, автоматическое применение четырёх лимитов, их сброс и повторное включение. На профиле 2000 / 1000 стенд выполнил около 2000 обновлений в секунду. Частоту отрисовки на карте и полную задержку ввода мы не измеряли.
-
-## Сборка из исходников
-
-Нужны Windows x64, .NET Framework 4.8, .NET SDK 10 и установленный osu!lazer. В готовом релизе компилятор и SDK пользователю не нужны. Библиотеки игры используются локально при сборке.
-
-```powershell
-.\Build-Launcher.ps1 -Tests
-dotnet run --project .\Tests\Host\Smoke.csproj -c Release -- 2000 1000
-```
-
-Итоговый файл — `dist\Pulse.exe`. Если игра находится в другой папке, передай `-LazerDir 'D:\Games\osulazer\current'` в скрипт сборки и `-p:LazerDir=D:\Games\osulazer\current` в команду dotnet перед `--`. Для дополнительной проверки перехода с версии 1.0.0 передай скрипту сборки с ключом `-Tests` аргумент `-PreviousAddon` с путём к копии DLL из этого релиза. Тестовый проект работает в собственной выходной папке. Тесты не должны запускаться из каталога клиента.
-
-Идея независимых лимитов и часть структуры дополнения основаны на [Custom FPS от The Fantastic Loki](https://github.com/TheFantasticLoki/lazer-custom-fps-ruleset/tree/4bca557a448d0172856f69090d776c7bd503a5ed). [Уведомления и лицензии сторонних компонентов](THIRD-PARTY-NOTICES.md).
+| Asset | Network | Address |
+| --- | --- | --- |
+| BTC | Bitcoin | `bc1qpsnuvzdjs4w8za9uuxdz5h57ppxkl3mswqptp9` |
+| ETH | Ethereum | `0x861897bff95057ffe99F272841E8c152B708d1b6` |
+| USDT | TRC20 · TRON | `TEAcKnaSowfaeZetdQhAqMekiVqrWoFx4p` |
+| USDT | ERC20 · Ethereum | `0x861897bff95057ffe99F272841E8c152B708d1b6` |
